@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merry Christmas</title>
+    <!-- Tải Tailwind CSS và Font chữ Google Fonts mềm mại -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Liên kết file CSS riêng -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===================================================================== -->
+    <!-- THẺ PHÁT NHẠC NỀN TỰ ĐỘNG (Đặt file mer.mp3 cùng thư mục index.html)  -->
+    <!-- ===================================================================== -->
+    <audio id="bg-music" loop autoplay playsinline preload="auto"></audio>
+    <input type="file" id="music-file-picker" accept="audio/*" class="hidden">
+
+    <!-- Canvas nền: Bầu trời sao, tuyết rơi, cây thông hạt 3D, bướm phát sáng -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Lớp tuyết trắng uốn lượn phía đáy màn hình -->
+    <div class="snow-ground">
+        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" class="w-full h-full">
+            <path fill="#eef4fc" fill-opacity="0.65" d="M0,65 C280,115 480,25 780,65 C1080,105 1260,40 1440,60 L1440,160 L0,160 Z"></path>
+            <path fill="#ffffff" d="M0,82 C240,42 520,112 820,76 C1100,42 1280,95 1440,74 L1440,160 L0,160 Z"></path>
+        </svg>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MÀN HÌNH 1: KHÓA MẬT KHẨU ("Nhập pass nha")                            -->
+    <!-- ===================================================================== -->
+    <div id="screen-passcode" class="fixed inset-0 z-20 flex items-center justify-center p-4 transition-all duration-700">
+        <div id="passcode-box" class="glass-card w-full max-w-[310px] sm:max-w-[330px] rounded-3xl p-6 sm:p-7 text-center">
+            <h1 class="text-[#a7f3d0] text-xl sm:text-2xl font-bold tracking-wide mb-5 drop-shadow">
+                Nhập pass nha
+            </h1>
+
+            <!-- 4 chấm tròn hiển thị trạng thái nhập PIN -->
+            <div id="pin-dots" class="flex justify-center items-center gap-3.5 mb-6">
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/50 bg-transparent transition-all duration-200"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/50 bg-transparent transition-all duration-200"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/50 bg-transparent transition-all duration-200"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-white/50 bg-transparent transition-all duration-200"></span>
+            </div>
+
+            <!-- Bàn phím số -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-3.5">
+                <button type="button" data-key="1" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">1</button>
+                <button type="button" data-key="2" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">2</button>
+                <button type="button" data-key="3" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">3</button>
+                <button type="button" data-key="4" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">4</button>
+                <button type="button" data-key="5" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">5</button>
+                <button type="button" data-key="6" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">6</button>
+                <button type="button" data-key="7" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">7</button>
+                <button type="button" data-key="8" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">8</button>
+                <button type="button" data-key="9" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">9</button>
+                <div class="h-12 sm:h-13"></div>
+                <button type="button" data-key="0" class="num-btn h-12 sm:h-13 rounded-xl text-white text-lg font-semibold">0</button>
+                <button type="button" id="btn-clear" class="num-btn h-12 sm:h-13 rounded-xl text-rose-500 text-lg font-bold flex items-center justify-center" aria-label="Xóa">
+                    ✕
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MÀN HÌNH 2: VÙNG CHẠM CÂY THÔNG NOEL & DÒNG NHẮC NHỞ                  -->
+    <!-- ===================================================================== -->
+    <div id="screen-tree" class="fixed inset-0 z-10 pointer-events-none opacity-0 transition-opacity duration-700">
+        <!-- Vùng tương tác vô hình đè lên cây thông ở giữa màn hình -->
+        <div id="tree-hitbox" class="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 w-[260px] sm:w-[340px] h-[340px] sm:h-[430px] cursor-pointer pointer-events-none rounded-full" title="Chạm vào cây thông nhé!"></div>
+
+        <!-- Dòng chữ nhắc nhở nằm trên nền tuyết đáy màn hình -->
+        <div class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 text-center w-full px-4 pointer-events-none">
+            <p class="text-slate-700 font-semibold text-sm sm:text-base tracking-wide animate-bounce">
+                Chạm vào cây thông nhé 🎄
+            </p>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MÀN HÌNH 3: THIỆP LỜI CHÚC HIỆU ỨNG GÕ CHỮ (TYPEWRITER)               -->
+    <!-- ===================================================================== -->
+    <div id="screen-card" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/35 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-500">
+        <div id="greeting-card" class="w-full max-w-[520px] bg-[#0d2818]/95 border border-[#d4af37]/70 rounded-2xl p-6 sm:p-9 shadow-[0_0_40px_rgba(0,0,0,0.75)] transform scale-95 transition-transform duration-500">
+            <h2 id="card-title" class="text-center text-[#fde047] text-2xl sm:text-3xl font-bold mb-5 tracking-wide">
+                Chào Công Chúa
+            </h2>
+            <div class="min-h-[125px] sm:min-h-[135px] text-white/95 text-base sm:text-[17px] leading-relaxed font-medium">
+                <span id="typewriter-text"></span><span id="typewriter-cursor" class="cursor-blink"></span>
+            </div>
+            <div class="mt-6 flex justify-center">
+                <button type="button" id="btn-close-card" class="opacity-0 pointer-events-none px-7 py-2 rounded-lg bg-[#22c55e] hover:bg-[#16a34a] active:scale-95 text-white font-semibold text-sm sm:text-base shadow-lg shadow-emerald-950/50 transition-all duration-300">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MÀN HÌNH 4: KHUNG ẢNH GHÉP HÌNH TRÁI TIM                              -->
+    <!-- ===================================================================== -->
+    <div id="screen-heart" class="fixed inset-0 z-10 flex items-center justify-center p-4 pb-16 opacity-0 pointer-events-none transition-opacity duration-700">
+        <div id="heart-grid" class="heart-grid heart-pulse"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CỬA SỔ XEM ẢNH PHÓNG TO (LIGHTBOX)                                    -->
+    <!-- ===================================================================== -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Nút đóng góc trên bên phải -->
+        <button type="button" id="lightbox-close" class="fixed top-4 right-4 sm:top-6 sm:right-6 w-10 h-10 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white flex items-center justify-center text-lg font-bold border border-white/20 shadow-lg transition-transform active:scale-90 z-50" aria-label="Đóng ảnh">
+            ✕
+        </button>
+
+        <!-- Nút lùi ảnh (<) -->
+        <button type="button" id="lightbox-prev" class="fixed left-3 sm:left-8 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white flex items-center justify-center text-xl font-bold border border-white/20 shadow-lg transition-transform active:scale-90 z-50" aria-label="Ảnh trước">
+            ‹
+        </button>
+
+        <!-- Khung chứa ảnh chính -->
+        <div class="relative max-w-[85vw] sm:max-w-[460px] w-full aspect-square rounded-2xl overflow-hidden border-2 border-white/85 shadow-2xl bg-slate-900 transform scale-95 transition-transform duration-300" id="lightbox-frame">
+            <img id="lightbox-img" src="" alt="Kỷ niệm Giáng sinh" class="w-full h-full object-cover">
+        </div>
+
+        <!-- Nút tiến ảnh (>) -->
+        <button type="button" id="lightbox-next" class="fixed right-3 sm:right-8 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white flex items-center justify-center text-xl font-bold border border-white/20 shadow-lg transition-transform active:scale-90 z-50" aria-label="Ảnh tiếp theo">
+            ›
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- NÚT NHẠC GÓC DƯỚI BÊN TRÁI GIỐNG VIDEO                                -->
+    <!-- ===================================================================== -->
+    <div class="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 flex items-center gap-2">
+        <button type="button" id="btn-music" class="music-pill-btn px-4 py-2 rounded-full bg-white/90 hover:bg-white text-slate-700 font-semibold text-xs sm:text-sm shadow-lg flex items-center gap-2 cursor-pointer transition-transform active:scale-95" title="Bật / Tắt nhạc">
+            <span id="music-dot" class="w-3.5 h-3.5 rounded-full bg-rose-300 inline-block transition-colors"></span>
+            <span id="music-label">Play Music</span>
+        </button>
+
+        <!-- Nút nhỏ chọn nhanh file nhạc từ máy để nghe thử trực tiếp -->
+        <button type="button" id="btn-pick-music" class="w-8 h-8 rounded-full bg-slate-900/60 hover:bg-slate-800/80 text-white/75 hover:text-white flex items-center justify-center cursor-pointer border border-white/15 shadow transition-opacity opacity-50 hover:opacity-100" title="Chọn thử file nhạc MP3 từ máy">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Liên kết file JavaScript riêng -->
+    <script src="script.js"></script>
+</body>
+</html>
