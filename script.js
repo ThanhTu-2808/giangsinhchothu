@@ -11,7 +11,7 @@ const CONFIG = {
     MUSIC_SRC: "mer.mp3",
 
     // 2. Mật khẩu mở khóa (4 chữ số)
-    PASSCODE: "3820",
+    PASSCODE: "4118",
 
     // 3. Tiêu đề & Nội dung lời chúc trên thiệp
     CARD_TITLE: "Chào Bé iu",
